@@ -41,3 +41,24 @@ Giving up after a missed day. Just continue. A tracker with a few gaps is still 
 After a month or two of tracking, you will have real numbers to plan a budget with. That is when saving gets much easier.
 
 This article is general information, not financial advice.
+:root{--bg:#f2f5f3;--card:#fff;--ink:#16233b;--muted:#5d6b7e;--line:#d9e0dc;--green:#1d7a58;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#10161f;--card:#1a2331;--ink:#e8edf4;--muted:#93a1b5;--line:#2b3748;--green:#4ec79b;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.7 "IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:720px;margin:0 auto;padding:20px 16px 56px}
+nav{display:flex;gap:18px;padding-bottom:14px;border-bottom:1px solid var(--line);margin-bottom:32px}
+a{color:var(--green)}
+a:focus-visible{outline:3px solid var(--green);outline-offset:2px}
+h1{font-size:clamp(1.7rem,5vw,2.3rem);line-height:1.2;margin:0 0 8px}
+h2{font-size:1.3rem;margin:36px 0 8px}
+.meta{color:var(--muted);font-size:.9rem;margin:0 0 28px}
+ul,ol{padding-left:22px}
+li{margin-bottom:6px}
+.cta{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin:32px 0}
+.cta p{margin:0 0 6px}
+.post{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin-bottom:14px;text-decoration:none;color:var(--ink)}
+.post:hover{border-color:var(--green)}
+.post strong{display:block;font-size:1.1rem}
+.post span{color:var(--muted);font-size:.95rem}
+footer{margin-top:40px;color:var(--muted);font-size:.85rem}
+

@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Free Expense Tracker: track your monthly spending</title>
+<meta name="description" content="A free online expense tracker. Add expenses, see your monthly total and spending by category. No login, your data stays in your browser.">
+<style>
+:root{
+  --bg:#f2f5f3; --card:#ffffff; --ink:#16233b; --muted:#5d6b7e; --line:#d9e0dc;
+  --green:#1d7a58; --green-soft:#d6ece3; --amber:#b87900; --danger:#b3261e;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark){
+  :root{--bg:#10161f; --card:#1a2331; --ink:#e8edf4; --muted:#93a1b5; --line:#2b3748;
+  --green:#4ec79b; --green-soft:#1f3a32; --amber:#e3b341; --danger:#ff8a80; color-scheme: dark;}
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:880px;margin:0 auto;padding:24px 16px 56px}
+h1{font-size:1.4rem;margin:0 0 4px}
+.sub{color:var(--muted);margin:0 0 24px;max-width:60ch}
+.top{display:flex;gap:16px;align-items:end;justify-content:space-between;flex-wrap:wrap;margin-bottom:16px}
+.total{font-size:clamp(2.4rem,9vw,3.8rem);font-weight:700;font-variant-numeric:tabular-nums;line-height:1;letter-spacing:-.02em}
+.total small{display:block;font-size:.9rem;font-weight:400;color:var(--muted);letter-spacing:0;margin-bottom:6px}
+.controls{display:flex;gap:8px}
+input,select,button{font:inherit;color:var(--ink)}
+input,select{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:9px 10px;min-width:0}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--green);outline-offset:1px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:700px){.grid{grid-template-columns:1fr}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px}
+h2{font-size:1rem;margin:0 0 12px}
+form{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+form .full{grid-column:1/-1}
+label{display:block;font-size:.85rem;color:var(--muted);margin-bottom:3px}
+button.primary{background:var(--green);color:#fff;border:0;border-radius:6px;padding:10px 14px;font-weight:600;cursor:pointer}
+@media (prefers-color-scheme: dark){button.primary{color:#0b1410}}
+.cat{margin-bottom:10px}
+.cat .row{display:flex;justify-content:space-between;font-size:.95rem}
+.bar{height:8px;background:var(--green-soft);border-radius:4px;overflow:hidden;margin-top:4px}
+.bar i{display:block;height:100%;background:var(--green)}
+ul{list-style:none;margin:0;padding:0}
+li{display:flex;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+li:first-child{border-top:0}
+li .main{flex:1;min-width:0}
+li .note{color:var(--muted);font-size:.85rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+li .amt{font-variant-numeric:tabular-nums;font-weight:600}
+.del{background:none;border:0;color:var(--muted);cursor:pointer;font-size:1.2rem;padding:4px 8px;border-radius:4px}
+.del:hover{color:var(--danger)}
+.empty{color:var(--muted);margin:0}
+.tools{margin-top:12px;display:flex;gap:8px;flex-wrap:wrap}
+.tools button{background:none;border:1px solid var(--line);border-radius:6px;padding:7px 10px;cursor:pointer}
+footer{margin-top:28px;color:var(--muted);font-size:.85rem}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p style="margin:0 0 16px"><a href="blog/" style="color:var(--green)">Read the money tips blog</a></p>
+  <h1>Expense Tracker</h1>
+  <p class="sub">Add what you spend, see where the month goes. Everything stays in this browser, so there is nothing to sign up for.</p>
+
+  <div class="top">
+    <div class="total"><small id="monthLabel">This month</small><span id="total">0.00</span></div>
+    <div class="controls">
+      <input type="month" id="month" aria-label="Month">
+      <select id="currency" aria-label="Currency">
+        <option>$</option><option>€</option><option>£</option><option>₹</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="grid">
+    <section class="panel">
+      <h2>Add an expense</h2>
+      <form id="form">
+        <div><label for="amount">Amount</label><input id="amount" type="number" step="0.01" min="0.01" required inputmode="decimal"></div>
+        <div><label for="date">Date</label><input id="date" type="date" required></div>
+        <div class="full"><label for="category">Category</label>
+          <select id="category" style="width:100%">
+            <option>Food</option><option>Transport</option><option>Rent & bills</option>
+            <option>Shopping</option><option>Health</option><option>Fun</option><option>Other</option>
+          </select></div>
+        <div class="full"><label for="note">Note (optional)</label><input id="note" type="text" maxlength="80" style="width:100%"></div>
+        <div class="full"><button class="primary" type="submit">Add expense</button></div>
+      </form>
+    </section>
+
+    <section class="panel">
+      <h2>Spending by category</h2>
+      <div id="cats"></div>
+    </section>
+  </div>
+
+  <section class="panel" style="margin-top:16px">
+    <h2>Expenses this month</h2>
+    <ul id="list"></ul>
+    <div class="tools">
+      <button id="csv" type="button">Download as CSV</button>
+      <button id="clear" type="button">Delete all data</button>
+    </div>
+  </section>
+
+  <footer>Your data is saved only in this browser on this device. Clearing browser data will remove it, so download a CSV now and then.</footer>
+</div>
+
+<script>
+(function(){
+  var KEY="expenses-v1", CKEY="currency-v1";
+  var $=function(id){return document.getElementById(id)};
+  var items=[];
+  try{items=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){items=[]}
+  var cur="$";
+  try{cur=localStorage.getItem(CKEY)||"$"}catch(e){}
+  $("currency").value=cur;
+
+  function save(){try{localStorage.setItem(KEY,JSON.stringify(items))}catch(e){}}
+  function today(){var d=new Date();return d.toISOString().slice(0,10)}
+  function fmt(n){return cur+n.toFixed(2)}
+
+  $("date").value=today();
+  $("month").value=today().slice(0,7);
+
+  function render(){
+    var m=$("month").value||today().slice(0,7);
+    var rows=items.filter(function(x){return x.date.slice(0,7)===m})
+      .sort(function(a,b){return b.date.localeCompare(a.date)});
+    var total=rows.reduce(function(s,x){return s+x.amount},0);
+    $("total").textContent=fmt(total);
+    $("monthLabel").textContent="Spent in "+new Date(m+"-01T00:00").toLocaleDateString(undefined,{month:"long",year:"numeric"});
+
+    var by={};rows.forEach(function(x){by[x.category]=(by[x.category]||0)+x.amount});
+    var cats=$("cats");cats.textContent="";
+    var keys=Object.keys(by).sort(function(a,b){return by[b]-by[a]});
+    if(!keys.length){var p=document.createElement("p");p.className="empty";p.textContent="Add your first expense to see the breakdown.";cats.appendChild(p)}
+    keys.forEach(function(k){
+      var d=document.createElement("div");d.className="cat";
+      var r=document.createElement("div");r.className="row";
+      var a=document.createElement("span");a.textContent=k;
+      var b=document.createElement("span");b.textContent=fmt(by[k]);
+      r.appendChild(a);r.appendChild(b);
+      var bar=document.createElement("div");bar.className="bar";
+      var i=document.createElement("i");i.style.width=(by[k]/total*100).toFixed(1)+"%";
+      bar.appendChild(i);d.appendChild(r);d.appendChild(bar);cats.appendChild(d);
+    });
+
+    var ul=$("list");ul.textContent="";
+    if(!rows.length){var li=document.createElement("li");li.className="empty";li.textContent="No expenses in this month yet.";ul.appendChild(li)}
+    rows.forEach(function(x){
+      var li=document.createElement("li");
+      var main=document.createElement("div");main.className="main";
+      var t=document.createElement("div");t.textContent=x.category+" · "+x.date;
+      main.appendChild(t);
+      if(x.note){var n=document.createElement("div");n.className="note";n.textContent=x.note;main.appendChild(n)}
+      var amt=document.createElement("span");amt.className="amt";amt.textContent=fmt(x.amount);
+      var del=document.createElement("button");del.className="del";del.type="button";
+      del.setAttribute("aria-label","Delete this expense");del.textContent="×";
+      del.onclick=function(){items=items.filter(function(y){return y.id!==x.id});save();render()};
+      li.appendChild(main);li.appendChild(amt);li.appendChild(del);ul.appendChild(li);
+    });
+  }
+
+  $("form").addEventListener("submit",function(e){
+    e.preventDefault();
+    var amt=parseFloat($("amount").value);
+    if(!(amt>0))return;
+    items.push({id:Date.now()+Math.random(),amount:amt,date:$("date").value,category:$("category").value,note:$("note").value.trim()});
+    save();
+    $("month").value=$("date").value.slice(0,7);
+    $("amount").value="";$("note").value="";$("amount").focus();
+    render();
+  });
+  $("month").addEventListener("change",render);
+  $("currency").addEventListener("change",function(){cur=$("currency").value;try{localStorage.setItem(CKEY,cur)}catch(e){}render()});
+
+  $("csv").addEventListener("click",function(){
+    var q=function(s){return '"'+String(s).replace(/"/g,'""')+'"'};
+    var lines=["Date,Category,Amount,Note"].concat(items.map(function(x){return [x.date,q(x.category),x.amount.toFixed(2),q(x.note)].join(",")}));
+    var blob=new Blob([lines.join("\n")],{type:"text/csv"});
+    var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="expenses.csv";
+    document.body.appendChild(a);a.click();a.remove();
+  });
+  $("clear").addEventListener("click",function(){
+    if(confirm("Delete all saved expenses from this browser? This cannot be undone.")){items=[];save();render()}
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
